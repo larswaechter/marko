@@ -46,6 +46,7 @@ export function Turn({ turn, onOpenSource }: Props) {
         </details>
       )}
 
+      {!answer && !error && <Dots />}
       {answer && (
         <>
           <Markdown text={answer.markdown} onOpenSource={onOpenSource} />
@@ -62,6 +63,21 @@ export function Turn({ turn, onOpenSource }: Props) {
       )}
       {error && <p className="text-red-700 dark:text-red-400">{error}</p>}
     </section>
+  );
+}
+
+/** Moves while the model works. The box below the chat says in words what it is doing. */
+function Dots() {
+  return (
+    <div aria-hidden className="flex gap-1.5 py-2">
+      {[0, 150, 300].map((delay) => (
+        <span
+          key={delay}
+          style={{ animationDelay: `${delay}ms` }}
+          className="size-2 animate-bounce rounded-full bg-emerald-600 motion-reduce:animate-none dark:bg-emerald-400"
+        />
+      ))}
+    </div>
   );
 }
 
