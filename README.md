@@ -1,8 +1,30 @@
+<div align="center">
+
 # marko
 
-A chatbot for your own markdown docs. The model searches and reads them with [headingway](https://github.com/larswaechter/headingway), shows each step, and links every source so you can check it.
+**Chat with your markdown docs**
 
-It runs in Docker and works with OpenAI or with local models in Ollama.
+Ask a question, watch the model search your docs, and check every source it used.
+
+[Quick start](#quick-start) · [Your own docs](#use-your-own-docs) · [Ollama](#use-ollama) · [How it works](#how-it-works)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
+  <img src="assets/screenshot-light.png" alt="marko answers a question about two plans, with the search it made and the cited section open beside the chat">
+</picture>
+
+</div>
+
+> [!NOTE]
+> marko is mainly a demo project for [headingway](https://github.com/larswaechter/headingway), a Python library that gives AI apps tools to search, browse and read markdown docs, and cite their sources. Use it to try headingway on your own docs, or as a starting point for your own app.
+
+## Features
+
+- **Agentic search:** the model decides what to search and read, and can search again with other words.
+- **Visible steps:** see each search and the sections it found.
+- **Sources you can check:** click a source to open that section beside the chat.
+- **Your choice of model:** OpenAI, or local models in Ollama, so your docs stay on your computer.
+- **One command to start:** everything except Ollama runs in Docker.
 
 ## Quick start
 
@@ -25,7 +47,7 @@ Open <http://localhost:8080>. The sample docs are about Kalvesta, an invented co
 
 Set the folder in `.env` and start the app again:
 
-```sh
+```ini
 DOCS_DIR=/path/to/your/docs
 ```
 
@@ -46,13 +68,24 @@ On Linux, Ollama must also accept connections from Docker: start it with `OLLAMA
 
 ## How it works
 
-| File | What it does |
+```mermaid
+flowchart LR
+    Q[Question] --> M[Model]
+    M -- "search, outline, read" --> H[headingway]
+    H -- "matching sections" --> M
+    M --> A[Answer with sources]
+    D[Your markdown docs] --> H
+```
+
+The model calls headingway's tools in a loop until it can answer. That loop is the core of the app and fits in one small file, [`app/chat.py`](app/chat.py).
+
+| Path | What it does |
 |---|---|
-| `app/chat.py` | The agent loop: the model calls headingway's tools until it can answer |
-| `app/sources.py` | Links citations and finds the text of a section |
-| `app/main.py` | The web server |
-| `app/settings.py` | OpenAI or Ollama |
-| `frontend/` | The page: React, TypeScript and Tailwind CSS, built with Vite |
+| [`app/chat.py`](app/chat.py) | The agent loop |
+| [`app/sources.py`](app/sources.py) | Links citations and finds the text of a section |
+| [`app/main.py`](app/main.py) | The web server, with FastAPI |
+| [`app/settings.py`](app/settings.py) | OpenAI or Ollama |
+| [`frontend/`](frontend) | The page, with React, TypeScript and Tailwind CSS |
 
 The search index is a SQLite file in a Docker volume, so a restart does not index everything again. Changing the embedding model does.
 

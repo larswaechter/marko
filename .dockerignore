@@ -7,3 +7,4 @@ tests
 *.sqlite*
 **/node_modules
 app/static
+assets

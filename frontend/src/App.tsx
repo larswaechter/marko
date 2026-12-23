@@ -4,6 +4,7 @@ import { ask, getSource, type Message, type Status } from "./api";
 import { Composer } from "./Composer";
 import { Markdown } from "./Markdown";
 import { Sidebar } from "./Sidebar";
+import { ThemeButton } from "./ThemeButton";
 import { describe, Turn, type TurnData } from "./Turn";
 import { useStatus } from "./useStatus";
 
@@ -72,7 +73,10 @@ export function App() {
 
       <div className="flex min-h-0 min-w-0 flex-1 border-neutral-200 bg-white md:m-2 md:ml-0 md:rounded-3xl md:border dark:border-neutral-800 dark:bg-neutral-900">
         <main className="flex min-w-0 flex-1 flex-col">
-          <StatusLine status={status} unreachable={unreachable} />
+          <header className="flex items-center gap-3 px-5 py-2.5">
+            <StatusLine status={status} unreachable={unreachable} />
+            <ThemeButton />
+          </header>
 
           <div className={`flex min-h-0 flex-1 flex-col ${turns.length === 0 ? "justify-center" : ""}`}>
             {turns.length === 0 ? (
@@ -136,7 +140,7 @@ function StatusLine({ status, unreachable }: { status: Status | null; unreachabl
   else if (status?.state === "error") [text, dot] = [status.error ?? "", "bg-red-500"];
   else if (status) [text, dot] = [status.model, "bg-emerald-500"];
   return (
-    <p role="status" className="flex items-center gap-2.5 px-5 py-4 text-sm font-medium">
+    <p role="status" className="flex min-w-0 flex-1 items-center gap-2.5 text-sm font-medium">
       <span className={`size-2 shrink-0 rounded-full ${dot}`} />
       {text}
     </p>

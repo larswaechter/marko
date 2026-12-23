@@ -1,4 +1,4 @@
-import { FileText, RefreshCw, SquarePen } from "lucide-react";
+import { ExternalLink, FileText, RefreshCw, SquarePen } from "lucide-react";
 import type { ReactNode } from "react";
 
 type Props = {
@@ -8,6 +8,11 @@ type Props = {
   onReload: () => void;
   onOpenSource: (ref: string) => void;
 };
+
+const LINKS = [
+  { name: "marko on GitHub", url: "https://github.com/larswaechter/marko" },
+  { name: "Built with headingway", url: "https://github.com/larswaechter/headingway" },
+];
 
 /** On small screens only the two buttons show, in a row above the chat. */
 export function Sidebar({ documents, busy, onNewChat, onReload, onOpenSource }: Props) {
@@ -40,6 +45,21 @@ export function Sidebar({ documents, busy, onNewChat, onReload, onOpenSource }: 
           </div>
         </div>
       )}
+
+      <div className="mt-auto hidden shrink-0 pt-4 md:block">
+        {LINKS.map(({ name, url }) => (
+          <a
+            key={url}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm text-neutral-600 hover:bg-neutral-200/60 dark:text-neutral-300 dark:hover:bg-neutral-800"
+          >
+            <ExternalLink size={16} aria-hidden />
+            {name}
+          </a>
+        ))}
+      </div>
     </nav>
   );
 }
