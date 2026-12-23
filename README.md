@@ -23,6 +23,7 @@ Ask a question, watch the model search your docs, and check every source it used
 - **Agentic search:** the model decides what to search and read, and can search again with other words.
 - **Visible steps:** see each search and the sections it found.
 - **Sources you can check:** click a source to open its document beside the chat, with the cited section highlighted.
+- **Your choice of detail:** hide the steps or the sources in the settings at the top right.
 - **Several chats:** switch between them while the model works. They stay in your browser.
 - **Your choice of model:** OpenAI, or local models in Ollama, so your docs stay on your computer.
 - **One command to start:** everything except Ollama runs in Docker.

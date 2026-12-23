@@ -2,6 +2,7 @@ import { ChevronRight, Search } from "lucide-react";
 import type { Answer, Step } from "./api";
 import { CopyButton } from "./CopyButton";
 import { Markdown, SourceButton } from "./Markdown";
+import type { Settings } from "./useSettings";
 
 /** One question with the steps the model took and its answer. */
 export type TurnData = {
@@ -12,9 +13,9 @@ export type TurnData = {
   error?: string;
 };
 
-type Props = { turn: TurnData; onOpenSource: (ref: string) => void };
+type Props = { turn: TurnData; settings: Settings; onOpenSource: (ref: string) => void };
 
-export function Turn({ turn, onOpenSource }: Props) {
+export function Turn({ turn, settings, onOpenSource }: Props) {
   const { question, steps, answer, error } = turn;
   return (
     <section className="space-y-5">
@@ -27,7 +28,7 @@ export function Turn({ turn, onOpenSource }: Props) {
         </h2>
       </div>
 
-      {steps.length > 0 && (
+      {settings.steps && steps.length > 0 && (
         <details open={!answer} className="group text-sm text-neutral-500 dark:text-neutral-400">
           <summary className="flex w-fit cursor-pointer list-none items-center gap-2 rounded-md text-base [&::-webkit-details-marker]:hidden">
             <Search size={18} aria-hidden />
@@ -49,14 +50,22 @@ export function Turn({ turn, onOpenSource }: Props) {
       {!answer && !error && <Dots />}
       {answer && (
         <>
-          <Markdown text={answer.markdown} onOpenSource={onOpenSource} />
-          <Refs
-            // Sources the text names without a link, such as two in one pair of brackets.
-            refs={answer.cited.filter((ref) => !answer.markdown.includes(`[\`${ref}\`](`))}
+          <Markdown
+            text={settings.sources ? answer.markdown : withoutSources(answer)}
             onOpenSource={onOpenSource}
           />
+          {settings.sources && (
+            <Refs
+              // Sources the text names without a link, such as two in one pair of brackets.
+              refs={answer.cited.filter((ref) => !answer.markdown.includes(`[\`${ref}\`](`))}
+              onOpenSource={onOpenSource}
+            />
+          )}
           <div className="-ml-2 flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400">
-            <CopyButton text={withoutLinks(answer.markdown)} label="Copy answer" />
+            <CopyButton
+              text={settings.sources ? withoutLinks(answer.markdown) : withoutSources(answer)}
+              label="Copy answer"
+            />
             {answer.seconds} s · {answer.tokens.toLocaleString("en")} tokens
           </div>
         </>
@@ -101,4 +110,13 @@ export function describe({ tool, arguments: { query, path } }: Step): string {
 /** The answer with sources as [guide.md#setup], because the links only work on this page. */
 function withoutLinks(markdown: string): string {
   return markdown.replace(/\[`([^`]+)`\]\(\/api\/source\?ref=[^)]*\)/g, "[$1]");
+}
+
+/** The answer without its sources, linked or only named in brackets. */
+function withoutSources({ markdown, cited }: Answer): string {
+  return markdown
+    .replace(/(?: ?\[`[^`]+`\]\(\/api\/source\?ref=[^)]*\)(?:[,;](?= ?\[`))?)+/g, "")
+    .replace(/ ?\[[^[\]\n]+\](?!\()/g, (named) =>
+      cited.some((ref) => named.includes(ref)) ? "" : named,
+    );
 }

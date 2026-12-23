@@ -1,5 +1,6 @@
 import { ArrowUp, Square } from "lucide-react";
 import { useState } from "react";
+import { Switch } from "./Switch";
 
 type Props = {
   ready: boolean;
@@ -66,20 +67,13 @@ export function Composer({
       />
       <div className="flex items-center justify-between">
         {archived !== null && (
-          <label className="flex cursor-pointer items-center gap-2 px-3 text-sm text-neutral-500 dark:text-neutral-400">
-            <input
-              type="checkbox"
-              role="switch"
-              className="peer sr-only"
+          <div className="px-3">
+            <Switch
+              label="Include archived pages"
               checked={archived}
-              onChange={(event) => onArchivedChange(event.target.checked)}
+              onChange={onArchivedChange}
             />
-            <span
-              aria-hidden
-              className="h-5 w-9 rounded-full bg-neutral-300 p-0.5 transition-colors peer-checked:bg-emerald-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-600 after:block after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4 dark:bg-neutral-600 dark:peer-checked:bg-emerald-600"
-            />
-            Include archived pages
-          </label>
+          </div>
         )}
         {activity === null ? (
           <button type="submit" aria-label="Send" disabled={!canSend} className={`ml-auto ${ROUND_BUTTON}`}>

@@ -2,17 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { getSource, type Source, type Status } from "./api";
 import { Composer } from "./Composer";
 import { Examples } from "./Examples";
+import { SettingsButton } from "./SettingsButton";
 import { Sidebar } from "./Sidebar";
 import { SourcePanel } from "./SourcePanel";
 import { ThemeButton } from "./ThemeButton";
 import { describe, Turn } from "./Turn";
 import { isRunning, useChats } from "./useChats";
+import { useSettings } from "./useSettings";
 import { useStatus } from "./useStatus";
 
 export function App() {
   const { status, unreachable, reload } = useStatus();
   const { chats, activeId, open, send, stop, remove, includeArchived, setIncludeArchived } =
     useChats();
+  const { settings, change } = useSettings();
   const [source, setSource] = useState<{ ref: string; source: Source } | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -53,7 +56,10 @@ export function App() {
         <main className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center gap-3 px-5 py-2.5">
             <StatusLine status={status} unreachable={unreachable} />
-            <ThemeButton />
+            <div className="flex">
+              <SettingsButton settings={settings} onChange={change} />
+              <ThemeButton />
+            </div>
           </header>
 
           <div className={`flex min-h-0 flex-1 flex-col ${turns.length === 0 ? "justify-center" : ""}`}>
@@ -67,15 +73,22 @@ export function App() {
                 <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
                   Chat with your docs
                 </h2>
-                <p className="mt-3 text-balance text-neutral-500 dark:text-neutral-400">
-                  Every answer links to the sections it comes from
-                </p>
+                {settings.sources && (
+                  <p className="mt-3 text-balance text-neutral-500 dark:text-neutral-400">
+                    Every answer links to the sections it comes from
+                  </p>
+                )}
               </div>
             ) : (
               <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6" aria-live="polite">
                 <div className="mx-auto max-w-3xl space-y-10">
                   {turns.map((turn) => (
-                    <Turn key={turn.id} turn={turn} onOpenSource={openSource} />
+                    <Turn
+                      key={turn.id}
+                      turn={turn}
+                      settings={settings}
+                      onOpenSource={openSource}
+                    />
                   ))}
                   <div ref={end} />
                 </div>
@@ -84,7 +97,13 @@ export function App() {
             <div className="mx-auto w-full max-w-[50.5rem] px-5 pb-5">
               <Composer
                 ready={status?.state === "ready"}
-                activity={isRunning(last) ? (lastStep ? describe(lastStep) : "Thinking…") : null}
+                activity={
+                  isRunning(last)
+                    ? settings.steps && lastStep
+                      ? describe(lastStep)
+                      : "Thinking…"
+                    : null
+                }
                 archived={status?.has_archived ? includeArchived : null}
                 onArchivedChange={setIncludeArchived}
                 onSend={send}
