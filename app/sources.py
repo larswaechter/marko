@@ -1,5 +1,6 @@
 """The sections an answer cites: links to them, and where they are in their document."""
 
+import re
 from urllib.parse import quote
 
 from headingway import Index
@@ -7,10 +8,12 @@ from headingway import Index
 
 def link_citations(text: str, cited: list[str], unknown: list[str]) -> str:
     """Turn [guide.md#setup] into a markdown link the page opens beside the chat."""
-    for ref in cited:
-        text = text.replace(f"[{ref}]", f"[`{ref}`](/api/source?ref={quote(ref)})")
-    for ref in unknown:
-        text = text.replace(f"[{ref}]", "[source not found]")
+    links = {ref: f"[`{ref}`](/api/source?ref={quote(ref)})" for ref in cited}
+    links |= {ref: "[source not found]" for ref in unknown}
+    for ref, link in links.items():
+        # Some models add an invented address, as in [guide.md#setup](https://example.com).
+        pattern = re.escape(f"[{ref}]") + r"(\([^()\s]*\))?"
+        text = re.sub(pattern, lambda _, link=link: link, text)
     return text
 
 

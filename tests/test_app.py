@@ -165,3 +165,11 @@ def test_source_is_the_whole_document_with_the_lines_of_the_section(web):
 def test_unusual_file_names_are_linked():
     text = link_citations("See [a_b (1).md#x_y].", ["a_b (1).md#x_y"], [])
     assert "(/api/source?ref=a_b%20%281%29.md%23x_y)" in text
+
+
+def test_an_address_the_model_adds_to_a_source_is_dropped(web, monkeypatch):
+    answer = "24 [hub.md#setup](https://example.com/hub.md#setup), 9 [made.md#up](https://x.com)."
+    client = FakeClient([call("search", query="sensors")], answer)
+    markdown = chat(web, monkeypatch, client)[-1]["markdown"]
+    link = "[`hub.md#setup`](/api/source?ref=hub.md%23setup)"
+    assert markdown == f"24 {link}, 9 [source not found]."
