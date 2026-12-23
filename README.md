@@ -38,11 +38,41 @@ cp .env.example .env   # then add your OPENAI_API_KEY
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. The sample docs are the help center of Nuvora, an invented bank: about 150 short articles on accounts, cards, payments, savings, insurance and more. Try:
+Open <http://localhost:8080>. The sample docs are the help center of Nuvora, an invented bank: [described below](#sample-docs). Try:
 
 - Which plans include travel insurance, and what do they cost?
 - How much money can I send right after getting a new phone?
 - What does error NV-302 mean?
+
+## Sample docs
+
+[`docs/`](docs) is the help center of Nuvora, a bank that does not exist: 155 short articles, about 23,000 words. The plans, prices, limits and people are made up, so do not read it as financial advice.
+
+| Folder | Articles | Topics |
+|---|---|---|
+| `account` | 18 | Statements, Nests (sub-accounts), joint and junior accounts, closing |
+| `cards` | 18 | Ordering, PIN, limits, lost cards, virtual cards |
+| `payments` | 16 | SEPA, instant and international transfers, direct debits |
+| `security` | 13 | Login, new phones, scams, disputes |
+| `investing` | 10 | Stocks, ETFs, crypto, fees |
+| `business` | 9 | Business plans, team cards, invoices, API |
+| `insurance` | 9 | Cover included in the plans, claims |
+| `app`, `savings` | 8 each | Error codes, troubleshooting, interest |
+| `de` | 8 | Some topics again, in German |
+| `credit`, `getting-started`, `plans` | 6 each | Loans, opening an account, the four plans |
+| `travel` | 5 | Card use abroad, eSIM, lounges |
+| `legal`, `support` | 4 each | Price list, upcoming changes, contact, complaints |
+| `cash` | 3 | ATMs and cash deposits |
+| `archive`, `company` | 2 each | Outdated pages, facts about the bank |
+
+Some things make it harder than a few tidy pages, as real help centers are:
+
+- **Similar facts:** four plans, Sprout, Stem, Canopy and Summit, with their own fees and limits.
+- **Answers split across pages:** the cost of cash abroad depends on the free withdrawals and on the currency fee.
+- **Changes over time:** some prices change on 1 March 2027, and [`archive/`](docs/archive) has old ones that no longer apply.
+- **Two languages:** ask in English or German.
+
+Each article starts with frontmatter (`title`, `tags`, `lang`, and `status: archived` on old pages), which headingway can filter by. marko does not filter, so the model sees every page.
 
 ## Use your own docs
 
