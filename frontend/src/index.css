@@ -14,3 +14,19 @@
 :root.dark {
   color-scheme: dark;
 }
+
+/* Soft green light from above, on the start page. */
+@utility glow {
+  background-image: radial-gradient(
+    60rem 32rem at 50% -6rem,
+    --alpha(var(--color-emerald-400) / 20%),
+    transparent
+  );
+  @variant dark {
+    background-image: radial-gradient(
+      60rem 32rem at 50% -6rem,
+      --alpha(var(--color-emerald-500) / 18%),
+      transparent
+    );
+  }
+}

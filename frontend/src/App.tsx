@@ -47,7 +47,9 @@ export function App() {
         onOpenSource={openSource}
       />
 
-      <div className="flex min-h-0 min-w-0 flex-1 border-neutral-200 bg-white md:m-2 md:ml-0 md:rounded-3xl md:border dark:border-neutral-800 dark:bg-neutral-900">
+      <div
+        className={`flex min-h-0 min-w-0 flex-1 border-neutral-200 bg-white md:m-2 md:ml-0 md:rounded-3xl md:border dark:border-neutral-800 dark:bg-neutral-900 ${turns.length === 0 ? "glow" : ""}`}
+      >
         <main className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center gap-3 px-5 py-2.5">
             <StatusLine status={status} unreachable={unreachable} />
@@ -57,8 +59,15 @@ export function App() {
           <div className={`flex min-h-0 flex-1 flex-col ${turns.length === 0 ? "justify-center" : ""}`}>
             {turns.length === 0 ? (
               <div className="px-5 pb-8 text-center">
-                <h2 className="text-3xl font-semibold tracking-tight">Chat with your docs</h2>
-                <p className="mt-2 text-neutral-500 dark:text-neutral-400">
+                <img
+                  src="/favicon.svg"
+                  alt=""
+                  className="mx-auto mb-5 size-14 drop-shadow-lg drop-shadow-emerald-600/30"
+                />
+                <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+                  Chat with your docs
+                </h2>
+                <p className="mt-3 text-balance text-neutral-500 dark:text-neutral-400">
                   Every answer links to the sections it comes from
                 </p>
               </div>

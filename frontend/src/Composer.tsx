@@ -13,7 +13,7 @@ type Props = {
 };
 
 const ROUND_BUTTON =
-  "grid size-10 cursor-pointer place-items-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-default disabled:opacity-40";
+  "grid size-10 cursor-pointer place-items-center rounded-full bg-emerald-600 text-white transition-colors hover:bg-emerald-700 disabled:cursor-default disabled:bg-neutral-200 disabled:text-neutral-500 dark:disabled:bg-neutral-700 dark:disabled:text-neutral-400";
 
 export function Composer({
   ready,
@@ -34,7 +34,7 @@ export function Composer({
 
   return (
     <form
-      className="rounded-[1.75rem] border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/5 focus-within:border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800 dark:focus-within:border-neutral-600"
+      className="rounded-[1.75rem] border border-neutral-200 bg-white p-3 shadow-xl shadow-neutral-900/5 transition focus-within:border-emerald-500/60 focus-within:ring-4 focus-within:ring-emerald-500/10 dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-black/20 dark:focus-within:border-emerald-500/50"
       onSubmit={(event) => {
         event.preventDefault();
         send();

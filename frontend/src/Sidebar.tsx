@@ -46,7 +46,10 @@ export function Sidebar(props: Props) {
       className="group/nav flex shrink-0 items-center gap-1 px-3 py-2 md:w-64 md:flex-col md:items-stretch md:py-4 md:data-closed:w-16"
     >
       <div className="flex flex-1 items-center md:mb-4 md:flex-none">
-        <h1 className={`flex-1 px-3 text-xl font-bold tracking-tight ${WHEN_CLOSED_HIDDEN}`}>
+        <h1
+          className={`flex flex-1 items-center gap-2 px-3 text-xl font-bold tracking-tight ${WHEN_CLOSED_HIDDEN}`}
+        >
+          <img src="/favicon.svg" alt="" className="size-6" />
           marko
         </h1>
         <button
