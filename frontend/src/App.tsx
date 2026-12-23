@@ -11,7 +11,8 @@ import { useStatus } from "./useStatus";
 
 export function App() {
   const { status, unreachable, reload } = useStatus();
-  const { chats, activeId, open, send, stop, remove } = useChats();
+  const { chats, activeId, open, send, stop, remove, includeArchived, setIncludeArchived } =
+    useChats();
   const [source, setSource] = useState<{ ref: string; source: Source } | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -75,6 +76,8 @@ export function App() {
               <Composer
                 ready={status?.state === "ready"}
                 activity={isRunning(last) ? (lastStep ? describe(lastStep) : "Thinking…") : null}
+                archived={status?.has_archived ? includeArchived : null}
+                onArchivedChange={setIncludeArchived}
                 onSend={send}
                 onStop={() => stop(activeId)}
               />

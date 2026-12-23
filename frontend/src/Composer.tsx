@@ -5,6 +5,9 @@ type Props = {
   ready: boolean;
   /** What the model is doing right now, or null when it is not working. */
   activity: string | null;
+  /** Whether archived pages are searched too, or null when the docs have none. */
+  archived: boolean | null;
+  onArchivedChange: (included: boolean) => void;
   onSend: (question: string) => void;
   onStop: () => void;
 };
@@ -12,7 +15,14 @@ type Props = {
 const ROUND_BUTTON =
   "grid size-10 cursor-pointer place-items-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-default disabled:opacity-40";
 
-export function Composer({ ready, activity, onSend, onStop }: Props) {
+export function Composer({
+  ready,
+  activity,
+  archived,
+  onArchivedChange,
+  onSend,
+  onStop,
+}: Props) {
   const [text, setText] = useState("");
   const canSend = ready && activity === null && text.trim() !== "";
 
@@ -54,13 +64,29 @@ export function Composer({ ready, activity, onSend, onStop }: Props) {
           }
         }}
       />
-      <div className="flex justify-end">
+      <div className="flex items-center justify-between">
+        {archived !== null && (
+          <label className="flex cursor-pointer items-center gap-2 px-3 text-sm text-neutral-500 dark:text-neutral-400">
+            <input
+              type="checkbox"
+              role="switch"
+              className="peer sr-only"
+              checked={archived}
+              onChange={(event) => onArchivedChange(event.target.checked)}
+            />
+            <span
+              aria-hidden
+              className="h-5 w-9 rounded-full bg-neutral-300 p-0.5 transition-colors peer-checked:bg-emerald-600 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-emerald-600 after:block after:size-4 after:rounded-full after:bg-white after:transition-transform peer-checked:after:translate-x-4 dark:bg-neutral-600 dark:peer-checked:bg-emerald-600"
+            />
+            Include archived pages
+          </label>
+        )}
         {activity === null ? (
-          <button type="submit" aria-label="Send" disabled={!canSend} className={ROUND_BUTTON}>
+          <button type="submit" aria-label="Send" disabled={!canSend} className={`ml-auto ${ROUND_BUTTON}`}>
             <ArrowUp size={20} aria-hidden />
           </button>
         ) : (
-          <button type="button" aria-label="Stop" onClick={onStop} className={ROUND_BUTTON}>
+          <button type="button" aria-label="Stop" onClick={onStop} className={`ml-auto ${ROUND_BUTTON}`}>
             <Square size={14} fill="currentColor" aria-hidden />
           </button>
         )}

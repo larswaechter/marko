@@ -10,6 +10,7 @@ const KEY = "chats";
 export function useChats() {
   const [chats, setChats] = useState<Chat[]>(load);
   const [activeId, setActiveId] = useState<string | null>(null); // null: a new, empty chat
+  const [includeArchived, setIncludeArchived] = useState(false);
   const running = useRef(new Map<string, AbortController>()); // by chat id
 
   useEffect(() => save(chats), [chats]);
@@ -37,7 +38,8 @@ export function useChats() {
     const controller = new AbortController();
     running.current.set(chatId, controller);
     try {
-      for await (const event of ask(question, toHistory(turns), controller.signal)) {
+      const events = ask(question, toHistory(turns), includeArchived, controller.signal);
+      for await (const event of events) {
         if (event.type === "step") update((turn) => ({ ...turn, steps: [...turn.steps, event] }));
         else if (event.type === "answer") update((turn) => ({ ...turn, answer: event }));
         else throw new Error(event.message);
@@ -63,7 +65,16 @@ export function useChats() {
     if (id === activeId) setActiveId(null);
   }
 
-  return { chats, activeId, open: setActiveId, send, stop, remove };
+  return {
+    chats,
+    activeId,
+    open: setActiveId,
+    send,
+    stop,
+    remove,
+    includeArchived,
+    setIncludeArchived,
+  };
 }
 
 export function isRunning(turn: TurnData | undefined): boolean {

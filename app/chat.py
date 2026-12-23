@@ -11,11 +11,19 @@ MAX_STEPS = 8
 
 
 async def ask(
-    client: AsyncOpenAI, model: str, index: Index, history: list[dict], question: str
+    client: AsyncOpenAI,
+    model: str,
+    index: Index,
+    history: list[dict],
+    question: str,
+    filters: dict | None = None,
 ) -> AsyncIterator[dict]:
-    """Answer one question. Yields a "step" for every tool call, then one "answer"."""
+    """Answer one question. Yields a "step" for every tool call, then one "answer".
+
+    ``filters`` limit which docs the model can find and read. It cannot change them.
+    """
     started = time.perf_counter()
-    session = index.session()
+    session = index.session(filters=filters)
     items: list = [*history, {"role": "user", "content": question}]
     tokens = 0
 

@@ -130,6 +130,22 @@ def test_history_is_sent_before_the_question(web, monkeypatch):
     ]
 
 
+def test_archived_pages_are_only_found_when_included(monkeypatch):
+    old = "---\nstatus: archived\n---\n# Old hub\n\nUp to 8 sensors"
+    index = Index(TextSource({"hub.md": GUIDE, "old.md": old}))
+    index.refresh()
+    monkeypatch.setattr(main, "index", index)
+    monkeypatch.setattr(main, "status", {"state": "ready", "error": None})
+    web = TestClient(main.app, base_url="http://localhost")
+    assert web.get("/api/status").json()["has_archived"] is True
+
+    for included in (False, True):
+        calls = [call("search", query="sensors")], [call("read", path="old.md")], "24"
+        search, read, _ = chat(web, monkeypatch, FakeClient(*calls), include_archived=included)
+        assert ("old.md#old-hub" in search["refs"]) is included
+        assert (read["error"] is None) is included
+
+
 def test_model_server_not_running(web, monkeypatch):
     error = openai.APIConnectionError(request=httpx.Request("POST", "http://ollama"))
     [event] = chat(web, monkeypatch, FakeClient(error))
@@ -137,7 +153,9 @@ def test_model_server_not_running(web, monkeypatch):
 
 
 def test_status_lists_the_documents(web):
-    assert web.get("/api/status").json()["documents"] == ["hub.md"]
+    status = web.get("/api/status").json()
+    assert status["documents"] == ["hub.md"]
+    assert status["has_archived"] is False
 
 
 def test_no_answers_while_indexing(web, monkeypatch):

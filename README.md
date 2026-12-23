@@ -72,7 +72,7 @@ Some things make it harder than a few tidy pages, as real help centers are:
 - **Changes over time:** some prices change on 1 March 2027, and [`archive/`](docs/archive) has old ones that no longer apply.
 - **Two languages:** ask in English or German.
 
-Each article starts with frontmatter (`title`, `tags`, `lang`, and `status: archived` on old pages), which headingway can filter by. marko does not filter, so the model sees every page.
+Each article starts with frontmatter (`title`, `tags`, `lang`, and `status: archived` on old pages), which headingway can filter by. marko leaves out [archived pages](#use-your-own-docs) unless you ask for them.
 
 ## Use your own docs
 
@@ -83,6 +83,17 @@ DOCS_DIR=/path/to/your/docs
 ```
 
 marko reads the `.md` files in this folder and its subfolders, and never changes them. After editing a file, click **Reload docs**: only new and changed files are indexed again.
+
+To archive an outdated page, add `status: archived` to the frontmatter at the top of the file and reload the docs:
+
+```markdown
+---
+status: archived
+---
+# Old price list
+```
+
+The model then no longer finds the page, unless you turn on **Include archived pages** below the question. The switch only shows up when some of your docs are archived.
 
 ## Use Ollama
 

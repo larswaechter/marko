@@ -19,6 +19,8 @@ from .chat import ask
 from .settings import Settings
 from .sources import find_source, link_citations
 
+# Pages without a status are current.
+CURRENT = {"status": {"not": "archived"}}
 PAGE = Path(__file__).parent / "static"  # built from frontend/
 
 settings = Settings.from_env()
@@ -66,13 +68,20 @@ class Message(BaseModel):
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     history: list[Message] = []
+    include_archived: bool = False
 
 
 @app.get("/api/status")
 def get_status() -> dict:
     ready = status["state"] == "ready"
     documents = [s.document for s in index.sections() if s.level == 0] if ready else []
-    return {**status, "documents": documents, "model": settings.chat_model}
+    has_archived = ready and "archived" in index.info().metadata.get("status", {})
+    return {
+        **status,
+        "documents": documents,
+        "has_archived": has_archived,
+        "model": settings.chat_model,
+    }
 
 
 @app.post("/api/refresh", status_code=202)
@@ -97,13 +106,17 @@ def chat(body: Question) -> StreamingResponse:
     if status["state"] != "ready":
         raise HTTPException(503, status["error"] or "The documents are still being indexed.")
     history = [message.model_dump() for message in body.history[-10:]]
-    return StreamingResponse(events(history, body.question), media_type="application/x-ndjson")
+    filters = None if body.include_archived else CURRENT
+    return StreamingResponse(
+        events(history, body.question, filters), media_type="application/x-ndjson"
+    )
 
 
-async def events(history: list[dict], question: str) -> AsyncIterator[str]:
+async def events(history: list[dict], question: str, filters: dict | None) -> AsyncIterator[str]:
     try:
         async with settings.client() as client:
-            async for event in ask(client, settings.chat_model, index, history, question):
+            model = settings.chat_model
+            async for event in ask(client, model, index, history, question, filters):
                 if event["type"] == "answer":
                     event["markdown"] = link_citations(
                         event["text"], event["cited"], event["unknown"]

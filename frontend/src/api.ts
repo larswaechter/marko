@@ -4,6 +4,7 @@ export type Status = {
   state: "indexing" | "ready" | "error";
   error: string | null;
   documents: string[];
+  has_archived: boolean;
   model: string;
 };
 
@@ -47,12 +48,13 @@ export async function getSource(ref: string): Promise<Source> {
 export async function* ask(
   question: string,
   history: Message[],
+  includeArchived: boolean,
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   const response = await request("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, history }),
+    body: JSON.stringify({ question, history, include_archived: includeArchived }),
     signal,
   });
   const reader = response.body!.getReader();
