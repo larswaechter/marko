@@ -1,0 +1,65 @@
+import { ArrowUp } from "lucide-react";
+import { useState } from "react";
+
+type Props = {
+  ready: boolean;
+  /** What the model is doing right now, or null when it is not working. */
+  activity: string | null;
+  onSend: (question: string) => void;
+};
+
+export function Composer({ ready, activity, onSend }: Props) {
+  const [text, setText] = useState("");
+  const canSend = ready && activity === null && text.trim() !== "";
+
+  function send() {
+    if (!canSend) return;
+    onSend(text.trim());
+    setText("");
+  }
+
+  return (
+    <form
+      className="rounded-[1.75rem] border border-neutral-200 bg-white p-3 shadow-lg shadow-neutral-900/5 focus-within:border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800 dark:focus-within:border-neutral-600"
+      onSubmit={(event) => {
+        event.preventDefault();
+        send();
+      }}
+    >
+      {activity !== null && (
+        <p
+          role="status"
+          className="mb-2 w-fit max-w-full truncate rounded-full border border-emerald-200 bg-emerald-50 px-4 py-1.5 text-sm text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
+        >
+          <span className="animate-pulse motion-reduce:animate-none">{activity}</span>
+        </p>
+      )}
+      <textarea
+        className="field-sizing-content block max-h-48 w-full resize-none bg-transparent px-3 pt-2 pb-1 outline-none placeholder:text-neutral-500 dark:placeholder:text-neutral-400"
+        rows={1}
+        maxLength={4000}
+        autoFocus
+        placeholder="Ask your docs…"
+        aria-label="Question"
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            send();
+          }
+        }}
+      />
+      <div className="flex justify-end">
+        <button
+          type="submit"
+          aria-label="Send"
+          disabled={!canSend}
+          className="grid size-10 cursor-pointer place-items-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-default disabled:opacity-40"
+        >
+          <ArrowUp size={20} aria-hidden />
+        </button>
+      </div>
+    </form>
+  );
+}

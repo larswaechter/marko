@@ -1,0 +1,19 @@
+services:
+  marko:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8000" # only this computer can open it: there is no login
+    environment:
+      PROVIDER: ${PROVIDER:-openai}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434/v1}
+      CHAT_MODEL: ${CHAT_MODEL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+    volumes:
+      - ${DOCS_DIR:-./docs}:/docs:ro
+      - index:/index
+    extra_hosts:
+      - "host.docker.internal:host-gateway" # so Linux finds Ollama on the host, too
+
+volumes:
+  index:

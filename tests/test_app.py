@@ -1,0 +1,153 @@
+"""Tests with a scripted model instead of a real one, so they are fast and free."""
+
+import json
+from types import SimpleNamespace
+
+import httpx
+import openai
+import pytest
+from fastapi.testclient import TestClient
+from headingway import Index, TextSource
+
+from app import main
+from app.sources import link_citations
+
+GUIDE = """# Hub
+
+Intro.
+
+## Setup
+
+Plug it in.
+
+### Sensors
+
+Up to 24 sensors
+
+## Warranty
+
+30 months.
+"""
+
+
+def call(name, **arguments):
+    return SimpleNamespace(
+        type="function_call", name=name, arguments=json.dumps(arguments), call_id="c1"
+    )
+
+
+class FakeClient:
+    """Returns the given outputs in order: a list of tool calls, a text, or an exception."""
+
+    def __init__(self, *outputs):
+        self.outputs = list(outputs)
+        self.requests = []
+        self.responses = SimpleNamespace(create=self.create)
+
+    def create(self, **request):
+        self.requests.append({**request, "input": list(request["input"])})
+        output = self.outputs.pop(0) if len(self.outputs) > 1 else self.outputs[0]
+        if isinstance(output, Exception):
+            raise output
+        is_text = isinstance(output, str)
+        return SimpleNamespace(
+            output=[] if is_text else output,
+            output_text=output if is_text else "",
+            usage=SimpleNamespace(total_tokens=10),
+        )
+
+
+@pytest.fixture
+def index():
+    return Index(TextSource({"hub.md": GUIDE}))
+
+
+@pytest.fixture
+def web(index, monkeypatch):
+    index.refresh()
+    monkeypatch.setattr(main, "index", index)
+    monkeypatch.setattr(main, "status", {"state": "ready", "error": None})
+    return TestClient(main.app, base_url="http://localhost")  # no startup, so no indexing
+
+
+def chat(web, monkeypatch, client, **body):
+    monkeypatch.setattr(
+        main,
+        "settings",
+        SimpleNamespace(
+            client=lambda: client, chat_model="fake", provider="ollama", base_url="http://ollama"
+        ),
+    )
+    response = web.post("/api/chat", json={"question": "How many sensors?", **body})
+    assert response.status_code == 200
+    return [json.loads(line) for line in response.text.splitlines()]
+
+
+def test_searches_then_answers_with_a_linked_source(web, monkeypatch):
+    client = FakeClient([call("search", query="sensors")], "24 [hub.md#sensors] [made.md#up]")
+    step, answer = chat(web, monkeypatch, client)
+    assert step["arguments"] == {"query": "sensors"}
+    assert "hub.md#sensors" in step["refs"]
+    assert answer["cited"] == ["hub.md#sensors"]
+    assert "[`hub.md#sensors`](/api/source?ref=hub.md%23sensors)" in answer["markdown"]
+    assert "made.md" not in answer["markdown"]
+    assert answer["tokens"] == 20
+    assert "24 sensors" in client.requests[1]["input"][-1]["output"]
+
+
+def test_failed_tool_call_is_shown_and_does_not_stop_the_chat(web, monkeypatch):
+    client = FakeClient([call("read", path="missing.md")], "I don't know.")
+    step, answer = chat(web, monkeypatch, client)
+    assert step["error"]
+    assert answer["text"] == "I don't know."
+
+
+def test_last_step_offers_no_tools(web, monkeypatch):
+    client = FakeClient([call("outline")])
+    events = chat(web, monkeypatch, client)
+    assert "tools" in client.requests[0]
+    assert "tools" not in client.requests[-1]
+    assert events[-1]["type"] == "answer"
+
+
+def test_history_is_sent_before_the_question(web, monkeypatch):
+    client = FakeClient("Yes.")
+    history = [{"role": "user", "content": "Hi"}, {"role": "assistant", "content": "Hello"}]
+    chat(web, monkeypatch, client, history=history)
+    assert [m["content"] for m in client.requests[0]["input"]] == [
+        "Hi",
+        "Hello",
+        "How many sensors?",
+    ]
+
+
+def test_model_server_not_running(web, monkeypatch):
+    error = openai.APIConnectionError(request=httpx.Request("POST", "http://ollama"))
+    [event] = chat(web, monkeypatch, FakeClient(error))
+    assert event == {"type": "error", "message": "Could not reach http://ollama. Is it running?"}
+
+
+def test_status_lists_the_documents(web):
+    assert web.get("/api/status").json()["documents"] == ["hub.md"]
+
+
+def test_no_answers_while_indexing(web, monkeypatch):
+    monkeypatch.setattr(main, "status", {"state": "indexing", "error": None})
+    assert web.post("/api/chat", json={"question": "Hi"}).status_code == 503
+
+
+def test_other_host_names_are_refused(web):
+    assert web.get("/api/status", headers={"Host": "evil.example"}).status_code == 400
+
+
+def test_source_has_its_subsections_but_not_the_next_section(web):
+    text = web.get("/api/source", params={"ref": "hub.md#setup"}).json()["text"]
+    assert "Plug it in" in text and "24 sensors" in text
+    assert "Intro" not in text and "30 months" not in text
+    assert "30 months" in web.get("/api/source", params={"ref": "hub.md"}).json()["text"]
+    assert web.get("/api/source", params={"ref": "hub.md#nope"}).status_code == 404
+
+
+def test_unusual_file_names_are_linked():
+    text = link_citations("See [a_b (1).md#x_y].", ["a_b (1).md#x_y"], [])
+    assert "(/api/source?ref=a_b%20%281%29.md%23x_y)" in text
