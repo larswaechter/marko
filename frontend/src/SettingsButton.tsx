@@ -24,7 +24,7 @@ export function SettingsButton({ settings, onChange }: Props) {
       {open && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
-          <div className="absolute top-full right-0 z-20 mt-2 w-max space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl shadow-neutral-900/5 dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-black/20">
+          <div className="absolute top-full -right-10 z-20 mt-2 w-82 space-y-3 sm:right-0 rounded-2xl border border-neutral-200 bg-white p-4 shadow-xl shadow-neutral-900/5 dark:border-neutral-700 dark:bg-neutral-800 dark:shadow-black/20">
             <Switch
               label="Show steps"
               checked={settings.steps}
@@ -35,6 +35,18 @@ export function SettingsButton({ settings, onChange }: Props) {
               checked={settings.sources}
               onChange={(sources) => onChange({ sources })}
             />
+            <div className="border-t border-neutral-200 pt-3 dark:border-neutral-700">
+              <Switch
+                label="Let the model search by itself"
+                checked={settings.agentic}
+                onChange={(agentic) => onChange({ agentic })}
+              />
+              <p className="mt-1.5 pl-11 text-xs text-neutral-500 dark:text-neutral-400">
+                {settings.agentic
+                  ? "Agentic RAG: it can search several times"
+                  : "Classic RAG: one search before the answer"}
+              </p>
+            </div>
           </div>
         </>
       )}

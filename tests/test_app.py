@@ -161,6 +161,37 @@ def test_archived_pages_are_only_found_when_included(monkeypatch):
         assert (read["error"] is None) is included
 
 
+def test_classic_rag_searches_once_and_offers_no_tools(web, monkeypatch):
+    client = FakeClient("24 [hub.md#sensors; made.md#up] [hub.md] [1]")
+    history = [{"role": "user", "content": "Hi"}, {"role": "assistant", "content": "Hello"}]
+    step, answer = chat(web, monkeypatch, client, history=history, agentic=False)
+    assert step["tool"] == "search"
+    assert "hub.md#sensors" in step["refs"]
+    [request] = client.requests
+    assert "tools" not in request
+    assert [m["content"] for m in request["input"][:2]] == ["Hi", "Hello"]
+    assert "Up to 24 sensors" in request["input"][-1]["content"]
+    assert request["input"][-1]["content"].endswith("Question: How many sensors?")
+    assert answer["cited"] == ["hub.md#sensors", "hub.md"]
+    assert answer["unknown"] == ["made.md#up"]
+    assert answer["tokens"] == 10
+
+
+def test_classic_rag_keeps_archived_pages_out(monkeypatch):
+    old = "---\nstatus: archived\n---\n# Old hub\n\nUp to 8 sensors"
+    index = Index(TextSource({"hub.md": GUIDE, "old.md": old}))
+    index.refresh()
+    monkeypatch.setattr(main, "index", index)
+    monkeypatch.setattr(main, "status", {"state": "ready", "error": None})
+    web = TestClient(main.app, base_url="http://localhost")
+    for included in (False, True):
+        options = {"agentic": False, "include_archived": included}
+        client = FakeClient("24")
+        step, _ = chat(web, monkeypatch, client, **options)
+        assert ("old.md#old-hub" in step["refs"]) is included
+        assert ("Up to 8" in client.requests[0]["input"][-1]["content"]) is included
+
+
 def test_model_server_not_running(web, monkeypatch):
     error = openai.APIConnectionError(request=httpx.Request("POST", "http://ollama"))
     [event] = chat(web, monkeypatch, FakeClient(error))

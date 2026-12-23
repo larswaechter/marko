@@ -7,7 +7,7 @@ export type Chat = { id: string; turns: TurnData[] };
 const KEY = "chats";
 
 /** All chats, newest first. They are kept in this browser, not on the server. */
-export function useChats() {
+export function useChats(agentic: boolean) {
   const [chats, setChats] = useState<Chat[]>(load);
   const [activeId, setActiveId] = useState<string | null>(null); // null: a new, empty chat
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -38,7 +38,8 @@ export function useChats() {
     const controller = new AbortController();
     running.current.set(chatId, controller);
     try {
-      const events = ask(question, toHistory(turns), includeArchived, controller.signal);
+      const options = { include_archived: includeArchived, agentic };
+      const events = ask(question, toHistory(turns), options, controller.signal);
       for await (const event of events) {
         if (event.type === "step") update((turn) => ({ ...turn, steps: [...turn.steps, event] }));
         else if (event.type === "answer") update((turn) => ({ ...turn, answer: event }));

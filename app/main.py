@@ -15,7 +15,7 @@ from headingway import Index
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .chat import ask
+from .chat import ask, ask_classic
 from .settings import Settings
 from .sources import find_source, link_citations
 
@@ -70,6 +70,7 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     history: list[Message] = []
     include_archived: bool = False
+    agentic: bool = True  # False: classic RAG, one search before the answer
 
 
 @app.get("/api/status")
@@ -111,17 +112,19 @@ def chat(body: Question) -> StreamingResponse:
     earlier = {ref for message in recent for ref in message.cited}
     filters = None if body.include_archived else CURRENT
     return StreamingResponse(
-        events(history, earlier, body.question, filters), media_type="application/x-ndjson"
+        events(history, earlier, body.question, filters, body.agentic),
+        media_type="application/x-ndjson",
     )
 
 
 async def events(
-    history: list[dict], earlier: set[str], question: str, filters: dict | None
+    history: list[dict], earlier: set[str], question: str, filters: dict | None, agentic: bool
 ) -> AsyncIterator[str]:
     try:
         async with settings.client() as client:
             model = settings.chat_model
-            async for event in ask(client, model, index, history, question, filters):
+            answer = ask if agentic else ask_classic
+            async for event in answer(client, model, index, history, question, filters):
                 if event["type"] == "answer":
                     # A follow-up may cite a source it only knows from an earlier answer.
                     known = [r for r in event["unknown"] if r in earlier and find_source(index, r)]

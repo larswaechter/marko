@@ -23,6 +23,7 @@ Ask a question, watch the model search your docs, and check every source it used
 - **Agentic search:** the model decides what to search and read, and can search again with other words.
 - **Visible steps:** see each search and the sections it found.
 - **Sources you can check:** click a source to open its document beside the chat, with the cited section highlighted.
+- **Agentic or classic RAG:** turn off "Let the model search by itself" in the settings to compare. marko then searches once with your question, and the model answers from the results.
 - **Your choice of detail:** hide the steps or the sources in the settings at the top right.
 - **Several chats:** switch between them while the model works. They stay in your browser.
 - **Your choice of model:** OpenAI, or local models in Ollama, so your docs stay on your computer.
@@ -120,11 +121,11 @@ flowchart LR
     D[Your markdown docs] --> H
 ```
 
-The model calls headingway's tools in a loop until it can answer. That loop is the core of the app and fits in one small file, [`app/chat.py`](app/chat.py).
+The model calls headingway's tools in a loop until it can answer. That loop is the core of the app and fits in one small file, [`app/chat.py`](app/chat.py). Classic RAG, with headingway's `context()`, is in the same file.
 
 | Path | What it does |
 |---|---|
-| [`app/chat.py`](app/chat.py) | The agent loop |
+| [`app/chat.py`](app/chat.py) | The agent loop, classic RAG and marko's personality |
 | [`app/sources.py`](app/sources.py) | Links citations and finds the cited section in its document |
 | [`app/main.py`](app/main.py) | The web server, with FastAPI |
 | [`app/settings.py`](app/settings.py) | OpenAI or Ollama |

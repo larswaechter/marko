@@ -13,9 +13,9 @@ import { useStatus } from "./useStatus";
 
 export function App() {
   const { status, unreachable, reload } = useStatus();
-  const { chats, activeId, open, send, stop, remove, includeArchived, setIncludeArchived } =
-    useChats();
   const { settings, change } = useSettings();
+  const { chats, activeId, open, send, stop, remove, includeArchived, setIncludeArchived } =
+    useChats(settings.agentic);
   const [source, setSource] = useState<{ ref: string; source: Source } | null>(null);
   const end = useRef<HTMLDivElement>(null);
 

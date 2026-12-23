@@ -48,13 +48,13 @@ export async function getSource(ref: string): Promise<Source> {
 export async function* ask(
   question: string,
   history: Message[],
-  includeArchived: boolean,
+  options: { include_archived: boolean; agentic: boolean },
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   const response = await request("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ question, history, include_archived: includeArchived }),
+    body: JSON.stringify({ question, history, ...options }),
     signal,
   });
   const reader = response.body!.getReader();
