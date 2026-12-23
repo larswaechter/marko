@@ -86,7 +86,7 @@ function toHistory(turns: TurnData[]): Message[] {
     turn.answer
       ? [
           { role: "user", content: turn.question },
-          { role: "assistant", content: turn.answer.text },
+          { role: "assistant", content: turn.answer.text, cited: turn.answer.cited },
         ]
       : [],
   );

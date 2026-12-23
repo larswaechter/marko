@@ -63,6 +63,7 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1
 class Message(BaseModel):
     role: Literal["user", "assistant"]
     content: str
+    cited: list[str] = []  # the sources marko found for this answer
 
 
 class Question(BaseModel):
@@ -105,19 +106,27 @@ def chat(body: Question) -> StreamingResponse:
     """
     if status["state"] != "ready":
         raise HTTPException(503, status["error"] or "The documents are still being indexed.")
-    history = [message.model_dump() for message in body.history[-10:]]
+    recent = body.history[-10:]
+    history = [message.model_dump(include={"role", "content"}) for message in recent]
+    earlier = {ref for message in recent for ref in message.cited}
     filters = None if body.include_archived else CURRENT
     return StreamingResponse(
-        events(history, body.question, filters), media_type="application/x-ndjson"
+        events(history, earlier, body.question, filters), media_type="application/x-ndjson"
     )
 
 
-async def events(history: list[dict], question: str, filters: dict | None) -> AsyncIterator[str]:
+async def events(
+    history: list[dict], earlier: set[str], question: str, filters: dict | None
+) -> AsyncIterator[str]:
     try:
         async with settings.client() as client:
             model = settings.chat_model
             async for event in ask(client, model, index, history, question, filters):
                 if event["type"] == "answer":
+                    # A follow-up may cite a source it only knows from an earlier answer.
+                    known = [r for r in event["unknown"] if r in earlier and find_source(index, r)]
+                    event["cited"] += known
+                    event["unknown"] = [r for r in event["unknown"] if r not in known]
                     event["markdown"] = link_citations(
                         event["text"], event["cited"], event["unknown"]
                     )

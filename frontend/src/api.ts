@@ -30,7 +30,7 @@ export type ChatEvent = Step | Answer | { type: "error"; message: string };
 /** A document and the lines of the cited section in it, counted from 1. */
 export type Source = { text: string; start: number; end: number };
 
-export type Message = { role: "user" | "assistant"; content: string };
+export type Message = { role: "user" | "assistant"; content: string; cited?: string[] };
 
 export async function getStatus(): Promise<Status> {
   return (await request("/api/status")).json();

@@ -130,6 +130,21 @@ def test_history_is_sent_before_the_question(web, monkeypatch):
     ]
 
 
+def test_follow_up_may_cite_the_sources_of_earlier_answers(web, monkeypatch):
+    first = {
+        "role": "assistant",
+        "content": "24 [hub.md#sensors] [made.md#up]",
+        "cited": ["hub.md#sensors", "hub.md#removed"],
+    }
+    client = FakeClient("Yes, 24 [hub.md#sensors]. [hub.md#removed] [made.md#up] [hub.md#setup]")
+    [answer] = chat(web, monkeypatch, client, history=[first])
+    assert "cited" not in client.requests[0]["input"][0]
+    assert answer["cited"] == ["hub.md#sensors"]
+    assert answer["unknown"] == ["hub.md#removed", "made.md#up", "hub.md#setup"]
+    assert "(/api/source?ref=hub.md%23sensors)" in answer["markdown"]
+    assert answer["markdown"].count("[source not found]") == 3
+
+
 def test_archived_pages_are_only_found_when_included(monkeypatch):
     old = "---\nstatus: archived\n---\n# Old hub\n\nUp to 8 sensors"
     index = Index(TextSource({"hub.md": GUIDE, "old.md": old}))

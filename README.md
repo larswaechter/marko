@@ -136,7 +136,7 @@ The search index is a SQLite file in a Docker volume, so a restart does not inde
 - **Local use only.** There is no login, so do not put it on the internet as it is.
 - **What leaves your computer:** with OpenAI, the text of your docs (to index them), your questions and the sections the model reads. With Ollama, nothing.
 - **Answers can be wrong,** even with a source. Click it to check.
-- **Sources must be found again for each question.** If a follow-up answer cites a section only an earlier answer looked up, it shows "source not found".
+- **Follow-up answers may not search again.** They can cite a source that an earlier answer in the chat looked up.
 
 ## Development
 
