@@ -2,17 +2,17 @@
 
 import json
 import time
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 
 from headingway import DEFAULT_INSTRUCTIONS, Index
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 MAX_STEPS = 8
 
 
-def ask(
-    client: OpenAI, model: str, index: Index, history: list[dict], question: str
-) -> Iterator[dict]:
+async def ask(
+    client: AsyncOpenAI, model: str, index: Index, history: list[dict], question: str
+) -> AsyncIterator[dict]:
     """Answer one question. Yields a "step" for every tool call, then one "answer"."""
     started = time.perf_counter()
     session = index.session()
@@ -22,7 +22,7 @@ def ask(
     for step in range(MAX_STEPS):
         # On the last step, offer no tools so the model has to answer.
         tools = {} if step == MAX_STEPS - 1 else {"tools": session.openai_responses_tools()}
-        response = client.responses.create(
+        response = await client.responses.create(
             model=model, instructions=DEFAULT_INSTRUCTIONS, input=items, **tools
         )
         tokens += response.usage.total_tokens if response.usage else 0
@@ -33,7 +33,7 @@ def ask(
         # Send the model's own output back, followed by the result of each tool call.
         items += response.output
         for call in calls:
-            result = session.execute(call.name, call.arguments)
+            result = await session.aexecute(call.name, call.arguments)
             items.append(
                 {"type": "function_call_output", "call_id": call.call_id, "output": result.content}
             )

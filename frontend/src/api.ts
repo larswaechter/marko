@@ -26,6 +26,9 @@ export type Answer = {
 
 export type ChatEvent = Step | Answer | { type: "error"; message: string };
 
+/** A document and the lines of the cited section in it, counted from 1. */
+export type Source = { text: string; start: number; end: number };
+
 export type Message = { role: "user" | "assistant"; content: string };
 
 export async function getStatus(): Promise<Status> {
@@ -36,17 +39,21 @@ export async function reloadDocs(): Promise<void> {
   await request("/api/refresh", { method: "POST" });
 }
 
-export async function getSource(ref: string): Promise<string> {
-  const response = await request(`/api/source?ref=${encodeURIComponent(ref)}`);
-  return (await response.json()).text;
+export async function getSource(ref: string): Promise<Source> {
+  return (await request(`/api/source?ref=${encodeURIComponent(ref)}`)).json();
 }
 
 /** Ask a question. The server sends one JSON object per line while the model works. */
-export async function* ask(question: string, history: Message[]): AsyncGenerator<ChatEvent> {
+export async function* ask(
+  question: string,
+  history: Message[],
+  signal: AbortSignal,
+): AsyncGenerator<ChatEvent> {
   const response = await request("/api/chat", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, history }),
+    signal,
   });
   const reader = response.body!.getReader();
   const decoder = new TextDecoder();

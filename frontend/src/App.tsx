@@ -1,60 +1,33 @@
-import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { ask, getSource, type Message, type Status } from "./api";
+import { getSource, type Source, type Status } from "./api";
 import { Composer } from "./Composer";
-import { Markdown } from "./Markdown";
+import { Examples } from "./Examples";
 import { Sidebar } from "./Sidebar";
+import { SourcePanel } from "./SourcePanel";
 import { ThemeButton } from "./ThemeButton";
-import { describe, Turn, type TurnData } from "./Turn";
+import { describe, Turn } from "./Turn";
+import { isRunning, useChats } from "./useChats";
 import { useStatus } from "./useStatus";
 
 export function App() {
   const { status, unreachable, reload } = useStatus();
-  const [turns, setTurns] = useState<TurnData[]>([]);
-  const [source, setSource] = useState<{ ref: string; text: string } | null>(null);
+  const { chats, activeId, open, send, stop, remove } = useChats();
+  const [source, setSource] = useState<{ ref: string; source: Source } | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
+  const turns = chats.find((chat) => chat.id === activeId)?.turns ?? [];
   const last = turns.at(-1);
-  const busy = last !== undefined && !last.answer && !last.error;
   const lastStep = last?.steps.at(-1);
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" }); // no return: newer browsers return a promise
-  }, [turns]);
-
-  async function send(question: string) {
-    const id = turns.length;
-    const history = turns.flatMap<Message>((turn) =>
-      turn.answer
-        ? [
-            { role: "user", content: turn.question },
-            { role: "assistant", content: turn.answer.text },
-          ]
-        : [],
-    );
-    const update = (change: (turn: TurnData) => TurnData) =>
-      setTurns((all) => all.map((turn) => (turn.id === id ? change(turn) : turn)));
-
-    setTurns([...turns, { id, question, steps: [] }]);
-    try {
-      for await (const event of ask(question, history)) {
-        if (event.type === "step") update((turn) => ({ ...turn, steps: [...turn.steps, event] }));
-        else if (event.type === "answer") update((turn) => ({ ...turn, answer: event }));
-        else throw new Error(event.message);
-      }
-      update((turn) =>
-        turn.answer ? turn : { ...turn, error: "The connection ended before the answer." },
-      );
-    } catch (error) {
-      update((turn) => ({ ...turn, error: (error as Error).message }));
-    }
-  }
+  }, [activeId, last]);
 
   async function openSource(ref: string) {
     try {
-      setSource({ ref, text: await getSource(ref) });
+      setSource({ ref, source: await getSource(ref) });
     } catch (error) {
-      setSource({ ref, text: (error as Error).message });
+      setSource({ ref, source: { text: (error as Error).message, start: 1, end: 1 } });
     }
   }
 
@@ -62,11 +35,13 @@ export function App() {
     <div className="flex h-dvh flex-col bg-neutral-50 text-neutral-900 md:flex-row dark:bg-neutral-950 dark:text-neutral-100">
       <Sidebar
         documents={status?.documents ?? []}
-        busy={busy}
-        onNewChat={() => {
-          setTurns([]);
+        chats={chats}
+        activeId={activeId}
+        onOpenChat={(id) => {
+          open(id);
           setSource(null);
         }}
+        onDeleteChat={remove}
         onReload={reload}
         onOpenSource={openSource}
       />
@@ -99,33 +74,24 @@ export function App() {
             <div className="mx-auto w-full max-w-[50.5rem] px-5 pb-5">
               <Composer
                 ready={status?.state === "ready"}
-                activity={busy ? (lastStep ? describe(lastStep) : "Thinking…") : null}
+                activity={isRunning(last) ? (lastStep ? describe(lastStep) : "Thinking…") : null}
                 onSend={send}
+                onStop={() => stop(activeId)}
               />
+              {turns.length === 0 && (
+                <Examples documents={status?.documents ?? []} onSelect={send} />
+              )}
             </div>
           </div>
         </main>
 
         {source && (
-          <aside
-            aria-label="Source"
-            className="fixed inset-0 z-10 flex flex-col border-neutral-200 bg-white md:static md:w-2/5 md:rounded-r-3xl md:border-l dark:border-neutral-800 dark:bg-neutral-900"
-          >
-            <header className="flex items-center gap-3 px-5 py-3">
-              <p className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">{source.ref}</p>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setSource(null)}
-                className="cursor-pointer rounded-full p-2 hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              >
-                <X size={18} aria-hidden />
-              </button>
-            </header>
-            <div key={source.ref} className="flex-1 overflow-y-auto px-5 pb-6">
-              <Markdown text={source.text} onOpenSource={openSource} />
-            </div>
-          </aside>
+          <SourcePanel
+            name={source.ref}
+            source={source.source}
+            onOpenSource={openSource}
+            onClose={() => setSource(null)}
+          />
         )}
       </div>
     </div>

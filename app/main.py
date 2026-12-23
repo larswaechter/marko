@@ -2,7 +2,7 @@
 
 import json
 import threading
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -17,7 +17,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .chat import ask
 from .settings import Settings
-from .sources import link_citations, source_text
+from .sources import find_source, link_citations
 
 PAGE = Path(__file__).parent / "static"  # built from frontend/
 
@@ -82,28 +82,33 @@ def start_refresh() -> None:
 
 @app.get("/api/source")
 def get_source(ref: str) -> dict:
-    text = source_text(index, ref)
-    if text is None:
+    source = find_source(index, ref)
+    if source is None:
         raise HTTPException(404, "This section does not exist.")
-    return {"ref": ref, "text": text}
+    return source
 
 
 @app.post("/api/chat")
 def chat(body: Question) -> StreamingResponse:
-    """Streams one JSON object per line: steps, then the answer or an error."""
+    """Streams one JSON object per line: steps, then the answer or an error.
+
+    When the browser closes the connection, the model call is cancelled too.
+    """
     if status["state"] != "ready":
         raise HTTPException(503, status["error"] or "The documents are still being indexed.")
     history = [message.model_dump() for message in body.history[-10:]]
     return StreamingResponse(events(history, body.question), media_type="application/x-ndjson")
 
 
-def events(history: list[dict], question: str) -> Iterator[str]:
+async def events(history: list[dict], question: str) -> AsyncIterator[str]:
     try:
-        client = settings.client()
-        for event in ask(client, settings.chat_model, index, history, question):
-            if event["type"] == "answer":
-                event["markdown"] = link_citations(event["text"], event["cited"], event["unknown"])
-            yield json.dumps(event) + "\n"
+        async with settings.client() as client:
+            async for event in ask(client, settings.chat_model, index, history, question):
+                if event["type"] == "answer":
+                    event["markdown"] = link_citations(
+                        event["text"], event["cited"], event["unknown"]
+                    )
+                yield json.dumps(event) + "\n"
     except openai.OpenAIError as exc:
         yield json.dumps({"type": "error", "message": explain(exc)}) + "\n"
 

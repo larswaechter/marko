@@ -4,7 +4,7 @@ import os
 from dataclasses import dataclass
 
 from headingway import OpenAICompatibleEmbedder
-from openai import OpenAI
+from openai import AsyncOpenAI
 
 # Ollama speaks the same API as OpenAI, so only the address, key and models differ.
 DEFAULT_MODELS = {
@@ -53,8 +53,8 @@ class Settings:
             return "OPENAI_API_KEY is not set. Add it to .env, or set PROVIDER=ollama."
         return None
 
-    def client(self) -> OpenAI:
-        return OpenAI(base_url=self.base_url, api_key=self.api_key)
+    def client(self) -> AsyncOpenAI:
+        return AsyncOpenAI(base_url=self.base_url, api_key=self.api_key)
 
     def embedder(self) -> OpenAICompatibleEmbedder:
         return OpenAICompatibleEmbedder(

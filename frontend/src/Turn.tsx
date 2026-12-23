@@ -1,5 +1,6 @@
 import { ChevronRight, Search } from "lucide-react";
 import type { Answer, Step } from "./api";
+import { CopyButton } from "./CopyButton";
 import { Markdown, SourceButton } from "./Markdown";
 
 /** One question with the steps the model took and its answer. */
@@ -17,9 +18,14 @@ export function Turn({ turn, onOpenSource }: Props) {
   const { question, steps, answer, error } = turn;
   return (
     <section className="space-y-5">
-      <h2 className="ml-auto w-fit max-w-[85%] rounded-3xl bg-neutral-100 px-5 py-2.5 whitespace-pre-wrap wrap-anywhere dark:bg-neutral-800">
-        {question}
-      </h2>
+      <div className="group/question flex items-center justify-end gap-1">
+        <div className="opacity-0 group-hover/question:opacity-100 focus-within:opacity-100">
+          <CopyButton text={question} label="Copy question" />
+        </div>
+        <h2 className="max-w-[85%] rounded-3xl bg-neutral-100 px-5 py-2.5 whitespace-pre-wrap wrap-anywhere dark:bg-neutral-800">
+          {question}
+        </h2>
+      </div>
 
       {steps.length > 0 && (
         <details open={!answer} className="group text-sm text-neutral-500 dark:text-neutral-400">
@@ -48,9 +54,10 @@ export function Turn({ turn, onOpenSource }: Props) {
             refs={answer.cited.filter((ref) => !answer.markdown.includes(`[\`${ref}\`](`))}
             onOpenSource={onOpenSource}
           />
-          <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          <div className="-ml-2 flex items-center gap-1 text-sm text-neutral-500 dark:text-neutral-400">
+            <CopyButton text={withoutLinks(answer.markdown)} label="Copy answer" />
             {answer.seconds} s · {answer.tokens.toLocaleString("en")} tokens
-          </p>
+          </div>
         </>
       )}
       {error && <p className="text-red-700 dark:text-red-400">{error}</p>}
@@ -73,4 +80,9 @@ export function describe({ tool, arguments: { query, path } }: Step): string {
   if (tool === "search") return `Searched for “${query ?? ""}”`;
   if (tool === "read") return `Read ${path ?? ""}`;
   return path ? `Looked at the outline of ${path}` : "Looked at the outline";
+}
+
+/** The answer with sources as [guide.md#setup], because the links only work on this page. */
+function withoutLinks(markdown: string): string {
+  return markdown.replace(/\[`([^`]+)`\]\(\/api\/source\?ref=[^)]*\)/g, "[$1]");
 }

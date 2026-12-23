@@ -12,7 +12,10 @@ from headingway import Index, TextSource
 from app import main
 from app.sources import link_citations
 
-GUIDE = """# Hub
+GUIDE = """---
+title: Hub
+---
+# Hub
 
 Intro.
 
@@ -44,7 +47,13 @@ class FakeClient:
         self.requests = []
         self.responses = SimpleNamespace(create=self.create)
 
-    def create(self, **request):
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc_info):
+        pass
+
+    async def create(self, **request):
         self.requests.append({**request, "input": list(request["input"])})
         output = self.outputs.pop(0) if len(self.outputs) > 1 else self.outputs[0]
         if isinstance(output, Exception):
@@ -140,11 +149,16 @@ def test_other_host_names_are_refused(web):
     assert web.get("/api/status", headers={"Host": "evil.example"}).status_code == 400
 
 
-def test_source_has_its_subsections_but_not_the_next_section(web):
-    text = web.get("/api/source", params={"ref": "hub.md#setup"}).json()["text"]
-    assert "Plug it in" in text and "24 sensors" in text
-    assert "Intro" not in text and "30 months" not in text
-    assert "30 months" in web.get("/api/source", params={"ref": "hub.md"}).json()["text"]
+def test_source_is_the_whole_document_with_the_lines_of_the_section(web):
+    source = web.get("/api/source", params={"ref": "hub.md#setup"}).json()
+    assert source["text"].startswith("# Hub")  # no frontmatter
+    section = source["text"].splitlines()[source["start"] - 1 : source["end"]]
+    assert section[0] == "## Setup"
+    assert "Up to 24 sensors" in "\n".join(section)
+    assert "## Warranty" not in section
+
+    document = web.get("/api/source", params={"ref": "hub.md"}).json()
+    assert document["start"] == 1
     assert web.get("/api/source", params={"ref": "hub.md#nope"}).status_code == 404
 
 

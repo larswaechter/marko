@@ -1,4 +1,4 @@
-"""The sections an answer cites: links to them, and their text."""
+"""The sections an answer cites: links to them, and where they are in their document."""
 
 from urllib.parse import quote
 
@@ -14,19 +14,25 @@ def link_citations(text: str, cited: list[str], unknown: list[str]) -> str:
     return text
 
 
-def source_text(index: Index, ref: str) -> str | None:
-    """A document, or a section with its subsections. None if it does not exist."""
+def find_source(index: Index, ref: str) -> dict | None:
+    """The document ``ref`` is in, without its frontmatter, and the lines of the section with
+    its subsections. None if it does not exist."""
     name = ref.partition("#")[0]
     document = index.document(name)
     sections = index.sections(name)
-    start = next((i for i, s in enumerate(sections) if s.id == ref), None)
-    if document is None or start is None:
+    position = next((i for i, s in enumerate(sections) if s.id == ref), None)
+    if document is None or position is None:
         return None
 
-    section = sections[start]
+    section = sections[position]
     end = section.end_line
-    for other in sections[start + 1 :]:
+    for other in sections[position + 1 :]:
         if other.level <= section.level:
             break
         end = other.end_line
-    return "\n".join(document.text.splitlines()[section.start_line - 1 : end])
+    skipped = sections[0].start_line - 1  # the frontmatter
+    return {
+        "text": "\n".join(document.text.splitlines()[skipped:]),
+        "start": section.start_line - skipped,
+        "end": end - skipped,
+    }

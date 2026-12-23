@@ -1,4 +1,4 @@
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import { useState } from "react";
 
 type Props = {
@@ -6,9 +6,13 @@ type Props = {
   /** What the model is doing right now, or null when it is not working. */
   activity: string | null;
   onSend: (question: string) => void;
+  onStop: () => void;
 };
 
-export function Composer({ ready, activity, onSend }: Props) {
+const ROUND_BUTTON =
+  "grid size-10 cursor-pointer place-items-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-default disabled:opacity-40";
+
+export function Composer({ ready, activity, onSend, onStop }: Props) {
   const [text, setText] = useState("");
   const canSend = ready && activity === null && text.trim() !== "";
 
@@ -51,14 +55,15 @@ export function Composer({ ready, activity, onSend }: Props) {
         }}
       />
       <div className="flex justify-end">
-        <button
-          type="submit"
-          aria-label="Send"
-          disabled={!canSend}
-          className="grid size-10 cursor-pointer place-items-center rounded-full bg-emerald-600 text-white hover:bg-emerald-700 disabled:cursor-default disabled:opacity-40"
-        >
-          <ArrowUp size={20} aria-hidden />
-        </button>
+        {activity === null ? (
+          <button type="submit" aria-label="Send" disabled={!canSend} className={ROUND_BUTTON}>
+            <ArrowUp size={20} aria-hidden />
+          </button>
+        ) : (
+          <button type="button" aria-label="Stop" onClick={onStop} className={ROUND_BUTTON}>
+            <Square size={14} fill="currentColor" aria-hidden />
+          </button>
+        )}
       </div>
     </form>
   );
