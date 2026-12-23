@@ -10,7 +10,7 @@ Ask a question, watch the model search your docs, and check every source it used
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/screenshot-dark.png">
-  <img src="assets/screenshot-light.png" alt="marko answers a question about two plans, with the search it made and the cited section open beside the chat">
+  <img src="assets/screenshot-light.png" alt="marko answers a question about two plans, with the searches it made and the cited section open beside the chat">
 </picture>
 
 </div>
