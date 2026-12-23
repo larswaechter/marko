@@ -1,24 +1,34 @@
 ---
-title: Contact support
-tags: [support, contact]
+title: Contact us
+tags: [support]
 lang: en
-audience: public
 ---
-# Contact support
+# Contact Nuvora
 
-## Support teams
+## Chat
 
-| Team | Location | Languages | Phone |
-|---|---|---|---|
-| Customer support | Porto | English, Portuguese, Spanish | +44 1632 960 418 |
-| Partner support | Rotterdam | English, Dutch, German | +44 1632 960 733 |
+Open **Help > Chat** in the app. Our assistant answers at any time. To reach a person:
 
-Customer support is available from 08:00 to 19:00 Lisbon time on weekdays.
+| Plan | Chat with a person | Reply within |
+|---|---|---|
+| Sprout | Mon to Sat, 08:00 to 20:00 | 2 business days |
+| Stem | Mon to Sat, 08:00 to 20:00 | 1 business day |
+| Canopy | 24/7 | 4 hours |
+| Summit | 24/7 | 1 hour |
+
+## Phone
+
+| Line | Number | Who and when |
+|---|---|---|
+| Card block and fraud | +49 30 23125 911 | everyone, 24/7 |
+| Support | +49 30 23125 400 | Canopy daily 08:00 to 22:00; Summit 24/7; business Team and Company Mon to Fri 08:00 to 18:00 |
+
+Sprout, Stem and Business Solo customers have no phone support, except for card blocks and fraud.
 
 ## Email
 
-Write to help@kalvesta.example. Include your hub's serial number, which starts with KV and is printed under the mounting bracket.
+hello@nuvora.example. Never send card numbers, PINs or passwords by email.
 
-## Escalation
+## Post
 
-If a hardware fault stops climate control, mention the word "critical" in the subject line. Critical cases are answered within 2 hours, on every plan.
+Nuvora Bank SE, Farnhof 18, 04109 Leipzig, Germany. We have no branches.

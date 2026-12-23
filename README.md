@@ -38,11 +38,11 @@ cp .env.example .env   # then add your OPENAI_API_KEY
 docker compose up --build
 ```
 
-Open <http://localhost:8080>. The sample docs are about Kalvesta, an invented company that sells greenhouse sensors. Try:
+Open <http://localhost:8080>. The sample docs are the help center of Nuvora, an invented bank: about 150 short articles on accounts, cards, payments, savings, insurance and more. Try:
 
-- How many sensors can one hub handle?
-- Which plans include the Pollenstack connector, and what does the cheapest of them cost?
-- What does error BL-307 mean?
+- Which plans include travel insurance, and what do they cost?
+- How much money can I send right after getting a new phone?
+- What does error NV-302 mean?
 
 ## Use your own docs
 

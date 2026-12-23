@@ -1,14 +1,14 @@
 type Props = { documents: string[]; onSelect: (question: string) => void };
 
 const QUESTIONS = [
-  "How many sensors can one hub handle?",
-  "Which plans include Pollenstack?",
-  "What does error BL-307 mean?",
+  "Which plans include travel insurance, and what do they cost?",
+  "How much money can I send right after getting a new phone?",
+  "What does error NV-302 mean?",
 ];
 
 /** Questions about the sample docs. With your own docs, nothing shows. */
 export function Examples({ documents, onSelect }: Props) {
-  if (!documents.includes("products/brimloop-hub.md")) return null;
+  if (!documents.includes("plans/compare-plans.md")) return null;
   return (
     <ul className="mt-4 grid gap-2 sm:grid-cols-3">
       {QUESTIONS.map((question) => (
