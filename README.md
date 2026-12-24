@@ -25,6 +25,7 @@ Ask a question, watch the model search your docs, and check every source it used
 - **Sources you can check:** click a source to open its document beside the chat, with the cited section highlighted.
 - **Agentic or classic RAG:** turn off "Let the model search by itself" in the settings to compare. marko then searches once with your question, and the model answers from the results.
 - **Your choice of detail:** hide the steps or the sources in the settings at the top right.
+- **Your own personality:** change marko's name, tone or language in the settings. The rules for searching and citing stay.
 - **Several chats:** switch between them while the model works. They stay in your browser.
 - **Your choice of model:** OpenAI, or local models in Ollama, so your docs stay on your computer.
 - **One command to start:** everything except Ollama runs in Docker.

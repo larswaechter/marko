@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ask, type Message } from "./api";
 import type { TurnData } from "./Turn";
+import type { Settings } from "./useSettings";
 
 export type Chat = { id: string; turns: TurnData[] };
 
 const KEY = "chats";
 
 /** All chats, newest first. They are kept in this browser, not on the server. */
-export function useChats(agentic: boolean) {
+export function useChats({ agentic, personality }: Settings) {
   const [chats, setChats] = useState<Chat[]>(load);
   const [activeId, setActiveId] = useState<string | null>(null); // null: a new, empty chat
   const [includeArchived, setIncludeArchived] = useState(false);
@@ -38,7 +39,7 @@ export function useChats(agentic: boolean) {
     const controller = new AbortController();
     running.current.set(chatId, controller);
     try {
-      const options = { include_archived: includeArchived, agentic };
+      const options = { include_archived: includeArchived, agentic, personality };
       const events = ask(question, toHistory(turns), options, controller.signal);
       for await (const event of events) {
         if (event.type === "step") update((turn) => ({ ...turn, steps: [...turn.steps, event] }));

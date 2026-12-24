@@ -11,6 +11,7 @@ from openai import AsyncOpenAI
 
 MAX_STEPS = 8
 
+# The default; it can be changed in the settings. The rules below and headingway's own stay.
 PERSONALITY = """\
 You are marko, a friendly guide who knows the way around the user's documentation.
 - Be warm and down to earth, like a helpful colleague. Get to the point first, in plain words.
@@ -33,6 +34,7 @@ async def ask(
     history: list[dict],
     question: str,
     filters: dict | None = None,
+    personality: str = PERSONALITY,
 ) -> AsyncIterator[dict]:
     """Answer one question. Yields a "step" for every tool call, then one "answer".
 
@@ -48,7 +50,7 @@ async def ask(
         tools = {} if step == MAX_STEPS - 1 else {"tools": session.openai_responses_tools()}
         response = await client.responses.create(
             model=model,
-            instructions=f"{PERSONALITY}\n{SEARCH_FIRST}\n\n{DEFAULT_INSTRUCTIONS}",
+            instructions=f"{personality}\n{SEARCH_FIRST}\n\n{DEFAULT_INSTRUCTIONS}",
             input=items,
             **tools,
         )
@@ -90,6 +92,7 @@ async def ask_classic(
     history: list[dict],
     question: str,
     filters: dict | None = None,
+    personality: str = PERSONALITY,
 ) -> AsyncIterator[dict]:
     """Like ``ask``, but marko searches once with the question and the model gets no tools."""
     started = time.perf_counter()
@@ -108,7 +111,7 @@ async def ask_classic(
     prompt = f"{context.text}\n\nQuestion: {question}"
     response = await client.responses.create(
         model=model,
-        instructions=f"{PERSONALITY}\n{GREETINGS}",
+        instructions=f"{personality}\n{GREETINGS}",
         input=[*history, {"role": "user", "content": prompt}],
     )
     text = response.output_text.strip() or "The model gave no answer. Please try again."

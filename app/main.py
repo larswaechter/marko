@@ -15,7 +15,7 @@ from headingway import Index
 from pydantic import BaseModel, Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .chat import ask, ask_classic
+from .chat import PERSONALITY, ask, ask_classic
 from .settings import Settings
 from .sources import find_source, link_citations
 
@@ -71,6 +71,8 @@ class Question(BaseModel):
     history: list[Message] = []
     include_archived: bool = False
     agentic: bool = True  # False: classic RAG, one search before the answer
+    # Fine for local use. In a public app, do not let the browser set a part of the prompt.
+    personality: str = Field(PERSONALITY, max_length=2000)
 
 
 @app.get("/api/status")
@@ -83,6 +85,7 @@ def get_status() -> dict:
         "documents": documents,
         "has_archived": has_archived,
         "model": settings.chat_model,
+        "personality": PERSONALITY,
     }
 
 
@@ -112,19 +115,21 @@ def chat(body: Question) -> StreamingResponse:
     earlier = {ref for message in recent for ref in message.cited}
     filters = None if body.include_archived else CURRENT
     return StreamingResponse(
-        events(history, earlier, body.question, filters, body.agentic),
+        events(history, earlier, body, filters),
         media_type="application/x-ndjson",
     )
 
 
 async def events(
-    history: list[dict], earlier: set[str], question: str, filters: dict | None, agentic: bool
+    history: list[dict], earlier: set[str], body: Question, filters: dict | None
 ) -> AsyncIterator[str]:
     try:
         async with settings.client() as client:
             model = settings.chat_model
-            answer = ask if agentic else ask_classic
-            async for event in answer(client, model, index, history, question, filters):
+            answer = ask if body.agentic else ask_classic
+            async for event in answer(
+                client, model, index, history, body.question, filters, body.personality
+            ):
                 if event["type"] == "answer":
                     # A follow-up may cite a source it only knows from an earlier answer.
                     known = [r for r in event["unknown"] if r in earlier and find_source(index, r)]

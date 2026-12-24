@@ -15,7 +15,7 @@ export function App() {
   const { status, unreachable, reload } = useStatus();
   const { settings, change } = useSettings();
   const { chats, activeId, open, send, stop, remove, includeArchived, setIncludeArchived } =
-    useChats(settings.agentic);
+    useChats(settings);
   const [source, setSource] = useState<{ ref: string; source: Source } | null>(null);
   const end = useRef<HTMLDivElement>(null);
 
@@ -57,7 +57,11 @@ export function App() {
           <header className="flex items-center gap-3 px-5 py-2.5">
             <StatusLine status={status} unreachable={unreachable} />
             <div className="flex">
-              <SettingsButton settings={settings} onChange={change} />
+              <SettingsButton
+                settings={settings}
+                defaultPersonality={status?.personality ?? ""}
+                onChange={change}
+              />
               <ThemeButton />
             </div>
           </header>

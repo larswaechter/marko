@@ -6,6 +6,8 @@ export type Settings = {
   sources: boolean;
   /** Whether the model searches by itself, or gets the results of one search (classic RAG). */
   agentic: boolean;
+  /** The user's own text for marko's personality. Not set: the default from the server. */
+  personality?: string;
 };
 
 const KEY = "settings";
@@ -24,7 +26,7 @@ export function useSettings() {
 }
 
 function load(): Settings {
-  const defaults = { steps: true, sources: true, agentic: true };
+  const defaults: Settings = { steps: true, sources: true, agentic: true };
   try {
     return { ...defaults, ...JSON.parse(localStorage.getItem(KEY) ?? "{}") };
   } catch {

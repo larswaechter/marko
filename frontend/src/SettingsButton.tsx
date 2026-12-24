@@ -3,10 +3,14 @@ import { useState } from "react";
 import { Switch } from "./Switch";
 import type { Settings } from "./useSettings";
 
-type Props = { settings: Settings; onChange: (changed: Partial<Settings>) => void };
+type Props = {
+  settings: Settings;
+  defaultPersonality: string;
+  onChange: (changed: Partial<Settings>) => void;
+};
 
 /** Opens a small box with the settings. A click outside or Escape closes it. */
-export function SettingsButton({ settings, onChange }: Props) {
+export function SettingsButton({ settings, defaultPersonality, onChange }: Props) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -45,6 +49,31 @@ export function SettingsButton({ settings, onChange }: Props) {
                 {settings.agentic
                   ? "Agentic RAG: it can search several times"
                   : "Classic RAG: one search before the answer"}
+              </p>
+            </div>
+            <div className="border-t border-neutral-200 pt-3 dark:border-neutral-700">
+              <div className="flex items-center justify-between text-sm text-neutral-500 dark:text-neutral-400">
+                <label htmlFor="personality">Personality</label>
+                {settings.personality !== undefined && (
+                  <button
+                    type="button"
+                    onClick={() => onChange({ personality: undefined })}
+                    className="cursor-pointer text-xs hover:text-neutral-900 dark:hover:text-neutral-100"
+                  >
+                    Reset
+                  </button>
+                )}
+              </div>
+              <textarea
+                id="personality"
+                rows={7}
+                maxLength={2000}
+                value={settings.personality ?? defaultPersonality}
+                onChange={(event) => onChange({ personality: event.target.value })}
+                className="mt-2 block w-full resize-y rounded-xl border border-neutral-200 bg-transparent p-2.5 text-xs leading-relaxed focus-visible:outline-2 focus-visible:outline-emerald-600 dark:border-neutral-600"
+              />
+              <p className="mt-1.5 text-xs text-neutral-500 dark:text-neutral-400">
+                Used from your next question. The rules for searching and citing stay.
               </p>
             </div>
           </div>

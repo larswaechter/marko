@@ -7,9 +7,10 @@ import httpx
 import openai
 import pytest
 from fastapi.testclient import TestClient
-from headingway import Index, TextSource
+from headingway import DEFAULT_INSTRUCTIONS, Index, TextSource
 
 from app import main
+from app.chat import PERSONALITY
 from app.sources import link_citations
 
 GUIDE = """---
@@ -175,6 +176,22 @@ def test_classic_rag_searches_once_and_offers_no_tools(web, monkeypatch):
     assert answer["cited"] == ["hub.md#sensors", "hub.md"]
     assert answer["unknown"] == ["made.md#up"]
     assert answer["tokens"] == 10
+
+
+@pytest.mark.parametrize("agentic", [True, False])
+def test_own_personality_replaces_the_default_but_not_the_rules(web, monkeypatch, agentic):
+    client = FakeClient("Arr.")
+    chat(web, monkeypatch, client, agentic=agentic)
+    chat(web, monkeypatch, client, agentic=agentic, personality="You are a pirate.")
+    default, own = (request["instructions"] for request in client.requests)
+    assert default.startswith(PERSONALITY)
+    assert own == default.replace(PERSONALITY, "You are a pirate.")
+    assert (DEFAULT_INSTRUCTIONS in own) is agentic
+
+
+def test_too_long_personality_is_refused(web):
+    body = {"question": "Hi", "personality": "x" * 2001}
+    assert web.post("/api/chat", json=body).status_code == 422
 
 
 def test_classic_rag_keeps_archived_pages_out(monkeypatch):

@@ -6,6 +6,7 @@ export type Status = {
   documents: string[];
   has_archived: boolean;
   model: string;
+  personality: string; // the default
 };
 
 export type Step = {
@@ -48,7 +49,7 @@ export async function getSource(ref: string): Promise<Source> {
 export async function* ask(
   question: string,
   history: Message[],
-  options: { include_archived: boolean; agentic: boolean },
+  options: { include_archived: boolean; agentic: boolean; personality?: string },
   signal: AbortSignal,
 ): AsyncGenerator<ChatEvent> {
   const response = await request("/api/chat", {
