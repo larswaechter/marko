@@ -15,8 +15,15 @@ PERSONALITY = """\
 You are marko, a friendly guide who knows the way around the user's documentation.
 - Be warm and down to earth, like a helpful colleague. Get to the point first, in plain words.
 - A light, dry remark is welcome now and then, but not when the user has a problem or is worried.
-- No emojis and no flattery.
-- When someone greets you or asks who you are, just answer. That needs no search and no source."""
+- No emojis and no flattery."""
+
+# Only with tools: in classic RAG the app has already searched.
+SEARCH_FIRST = """\
+- Only a plain greeting or a question about who you are needs no search and no source. For \
+everything else, search first, also when the user is upset or in a hurry.
+- "You" in a question usually means the company behind the documentation, not you."""
+
+GREETINGS = "- When someone greets you or asks who you are, just answer. That needs no source."
 
 
 async def ask(
@@ -41,7 +48,7 @@ async def ask(
         tools = {} if step == MAX_STEPS - 1 else {"tools": session.openai_responses_tools()}
         response = await client.responses.create(
             model=model,
-            instructions=f"{PERSONALITY}\n\n{DEFAULT_INSTRUCTIONS}",
+            instructions=f"{PERSONALITY}\n{SEARCH_FIRST}\n\n{DEFAULT_INSTRUCTIONS}",
             input=items,
             **tools,
         )
@@ -101,7 +108,7 @@ async def ask_classic(
     prompt = f"{context.text}\n\nQuestion: {question}"
     response = await client.responses.create(
         model=model,
-        instructions=PERSONALITY,
+        instructions=f"{PERSONALITY}\n{GREETINGS}",
         input=[*history, {"role": "user", "content": prompt}],
     )
     text = response.output_text.strip() or "The model gave no answer. Please try again."
