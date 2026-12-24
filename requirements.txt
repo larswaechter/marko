@@ -2,4 +2,4 @@ fastapi>=0.115,<1
 openai>=2,<3
 uvicorn>=0.30,<1
 # headingway is not on PyPI yet, so this installs a fixed commit.
-headingway @ https://github.com/larswaechter/headingway/archive/4ead7c6.zip
+headingway @ https://github.com/larswaechter/headingway/archive/8a9ed3d.zip
