@@ -39,6 +39,7 @@ export function SourcePanel({ name, source, onOpenSource, onClose }: Props) {
         <Markdown
           text={source.text}
           cited={isSection ? [source.start, source.end] : undefined}
+          document={name}
           onOpenSource={onOpenSource}
         />
       </div>

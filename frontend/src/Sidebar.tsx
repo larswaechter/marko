@@ -2,6 +2,7 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
+  Menu,
   MessageSquare,
   PanelLeft,
   RefreshCw,
@@ -29,10 +30,11 @@ const LINKS = [
 const WHEN_CLOSED_HIDDEN = "md:group-data-closed/nav:hidden";
 
 /** Closed, it is a thin bar with icons. The browser remembers that.
- * On small screens only the two buttons show, in a row above the chat. */
+ * On small screens it is a row above the chat, and a menu button shows the lists. */
 export function Sidebar(props: Props) {
   const { documents, chats, activeId, onOpenChat, onDeleteChat, onReload, onOpenSource } = props;
   const [closed, setClosed] = useState(localStorage.getItem("sidebar") === "closed");
+  const [menuOpen, setMenuOpen] = useState(false); // on small screens
   const label = closed ? "Open sidebar" : "Close sidebar";
 
   function toggle() {
@@ -43,7 +45,7 @@ export function Sidebar(props: Props) {
   return (
     <nav
       data-closed={closed || undefined}
-      className="group/nav flex shrink-0 items-center gap-1 px-3 py-2 md:w-64 md:flex-col md:items-stretch md:py-4 md:data-closed:w-16"
+      className="group/nav flex shrink-0 flex-wrap items-center gap-1 px-3 py-2 md:w-64 md:flex-col md:flex-nowrap md:items-stretch md:py-4 md:data-closed:w-16"
     >
       <div className="flex flex-1 items-center md:mb-4 md:flex-none">
         <h1
@@ -66,7 +68,10 @@ export function Sidebar(props: Props) {
       <SidebarButton
         title="New chat"
         icon={<SquarePen size={16} aria-hidden />}
-        onClick={() => onOpenChat(null)}
+        onClick={() => {
+          onOpenChat(null);
+          setMenuOpen(false);
+        }}
       >
         New chat
       </SidebarButton>
@@ -74,19 +79,35 @@ export function Sidebar(props: Props) {
         title="Reload docs"
         icon={<RefreshCw size={16} aria-hidden />}
         onClick={onReload}
+        iconOnSmallScreens
       >
         Reload docs
       </SidebarButton>
+      <button
+        type="button"
+        title="Chats and docs"
+        aria-label="Chats and docs"
+        aria-expanded={menuOpen}
+        onClick={() => setMenuOpen(!menuOpen)}
+        className="cursor-pointer rounded-xl px-3 py-2.5 hover:bg-neutral-200/60 md:hidden dark:hover:bg-neutral-800"
+      >
+        <Menu size={16} aria-hidden />
+      </button>
 
-      <div className={`mt-3 hidden min-h-0 overflow-y-auto md:block ${WHEN_CLOSED_HIDDEN}`}>
+      <div
+        className={`mt-3 min-h-0 overflow-y-auto max-md:max-h-[60dvh] max-md:basis-full md:block ${menuOpen ? "" : "hidden"} ${WHEN_CLOSED_HIDDEN}`}
+      >
         <Group name="Chats" count={chats.length}>
           {chats.map(({ id, turns }) => (
-            <div key={id} className="group relative">
+            <div key={id} className="group relative grid grid-cols-1">
               <SidebarButton
                 title={turns[0].question}
                 icon={<MessageSquare size={16} aria-hidden />}
                 active={id === activeId}
-                onClick={() => onOpenChat(id)}
+                onClick={() => {
+                  onOpenChat(id);
+                  setMenuOpen(false);
+                }}
               >
                 {turns[0].question}
               </SidebarButton>
@@ -95,7 +116,7 @@ export function Sidebar(props: Props) {
                 title="Delete chat"
                 aria-label={`Delete chat: ${turns[0].question}`}
                 onClick={() => confirm("Delete this chat?") && onDeleteChat(id)}
-                className="absolute inset-y-1 right-1 cursor-pointer rounded-lg bg-neutral-200 px-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 dark:bg-neutral-700"
+                className="absolute inset-y-1 right-1 cursor-pointer rounded-lg bg-neutral-200 px-2 group-hover:opacity-100 md:opacity-0 focus-visible:opacity-100 dark:bg-neutral-700"
               >
                 <Trash2 size={14} aria-hidden />
               </button>
@@ -108,7 +129,10 @@ export function Sidebar(props: Props) {
               key={name}
               title={name}
               icon={<FileText size={16} aria-hidden />}
-              onClick={() => onOpenSource(name)}
+              onClick={() => {
+                onOpenSource(name);
+                setMenuOpen(false);
+              }}
             >
               {name}
             </SidebarButton>
@@ -156,7 +180,7 @@ function Group({ name, count, children }: { name: string; count: number; childre
         </span>
         <ChevronRight size={14} aria-hidden className="group-open/list:rotate-90" />
       </summary>
-      {children}
+      <div className="grid grid-cols-1">{children}</div>
     </details>
   );
 }
@@ -167,6 +191,7 @@ function SidebarButton(props: {
   onClick: () => void;
   active?: boolean;
   title?: string;
+  iconOnSmallScreens?: boolean;
 }) {
   return (
     <button
@@ -177,7 +202,11 @@ function SidebarButton(props: {
       className="flex cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm hover:bg-neutral-200/60 aria-[current=true]:bg-neutral-200/60 md:w-full dark:hover:bg-neutral-800 dark:aria-[current=true]:bg-neutral-800 [&>svg]:shrink-0"
     >
       {props.icon}
-      <span className={`truncate ${WHEN_CLOSED_HIDDEN}`}>{props.children}</span>
+      <span
+        className={`truncate ${WHEN_CLOSED_HIDDEN} ${props.iconOnSmallScreens ? "max-md:sr-only" : ""}`}
+      >
+        {props.children}
+      </span>
     </button>
   );
 }

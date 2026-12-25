@@ -12,7 +12,8 @@ def link_citations(text: str, cited: list[str], unknown: list[str]) -> str:
     links |= {ref: "[source not found]" for ref in unknown}
     for ref, link in links.items():
         # Some models add an invented address, as in [guide.md#setup](https://example.com).
-        pattern = re.escape(f"[{ref}]") + r"(\([^()\s]*\))?"
+        # Others put spaces or backticks around the source.
+        pattern = r"\[[ `*]*" + re.escape(ref) + r"[ `*]*\](\([^()\s]*\))?"
         text = re.sub(pattern, lambda _, link=link: link, text)
     return text
 

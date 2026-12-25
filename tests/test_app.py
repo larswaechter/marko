@@ -248,6 +248,13 @@ def test_unusual_file_names_are_linked():
     assert "(/api/source?ref=a_b%20%281%29.md%23x_y)" in text
 
 
+@pytest.mark.parametrize("cited", ["[ hub.md#setup ]", "[`hub.md#setup`]", "[ **hub.md#setup** ]"])
+def test_spaces_and_markup_around_a_source_do_not_matter(cited):
+    link = "[`hub.md#setup`](/api/source?ref=hub.md%23setup)"
+    assert link_citations(f"24 {cited}.", ["hub.md#setup"], []) == f"24 {link}."
+    assert link_citations(f"24 {cited}.", [], ["hub.md#setup"]) == "24 [source not found]."
+
+
 def test_an_address_the_model_adds_to_a_source_is_dropped(web, monkeypatch):
     answer = "24 [hub.md#setup](https://example.com/hub.md#setup), 9 [made.md#up](https://x.com)."
     client = FakeClient([call("search", query="sensors")], answer)
